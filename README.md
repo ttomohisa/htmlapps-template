@@ -48,13 +48,19 @@ GitHub Pages delivers the initial HTML. The starter is designed so application p
 1. Open this repository on GitHub.
 2. Choose **Use this template** and create a new repository.
 3. Rewrite `APP_SPEC.md` for the app you want to build.
-4. Update `app.config.json` with the app name, slug, version, description, and repository information.
+4. In `app.config.json`, set `name` / `nameJa`, `description` / `descriptionJa`, `slug` and `version`. Enter the GitHub owner and repository name separately in `repository.owner` and `repository.name`, not as a URL.
 5. Tell your coding LLM to read `AGENTS.md` before implementation.
-6. Edit `src/index.template.html` and reuse files from `components/` where appropriate.
+6. In `src/index.template.html`, replace the workspace between `APP:BEGIN` and `APP:END`, the demo logic between `APP:SCRIPT:BEGIN` and `APP:SCRIPT:END`, and the instructions between `APP:HELP:BEGIN` and `APP:HELP:END`. Update both languages. Reuse `components/` where appropriate.
 7. Run `build-standalone.bat` on Windows. It first validates every repository `.ps1` file for parser errors and unsafe BOM-less non-ASCII source, then starts the build.
 8. Test the generated files in `dist/`, including with the network disabled where applicable.
 
 A reusable LLM request and workflow are available in [LLM Workflow](docs/LLM_WORKFLOW.md).
+
+### Shared layout
+
+- The header shows the app name, language switch and Help button. Use one short sentence below it in each language, without repeating the title.
+- The desktop footer shows `v{version} · MIT License` and a GitHub link. The original starter links to this template. New apps link to their own repository once configured. Update the badges and demo links in both READMEs separately.
+- At 820px and below, the footer and local-processing badge disappear. Open **Help → About this app** on any screen to read the version, license and UTC build time. The full text of `LICENSE` is available offline.
 
 ### Build locally
 
@@ -293,7 +299,7 @@ Static checks are guardrails rather than proof of privacy or security. Before pu
 
 The starter application has no third-party runtime dependencies by default.
 
-Dependencies added to an app are declared with exact versions in `dependencies.json`, locked in `dependencies.lock.json`, and should also be reflected in that app's `THIRD_PARTY_NOTICES.md` where required by their licenses. Scheduled checks only open/update Issues; dependency changes remain a human decision.
+Pin dependencies in `dependencies.json` and sync `dependencies.lock.json`. For bundled libraries, Help lists the packages and includes the notices from `THIRD_PARTY_NOTICES.md`. Replace the entire starter block, including both markers, or add the required notices after `TEMPLATE:END`. Text inside the block is not included in the app. Scheduled checks only open or update Issues; dependency changes remain a human decision.
 
 ## Contributing
 

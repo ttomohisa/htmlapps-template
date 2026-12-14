@@ -5,7 +5,7 @@ This file is the product contract for the application created from this template
 ## 1. Product identity
 
 - **Working name:** Single HTML App Starter
-- **One-sentence purpose:** Demonstrate the template's local-first, responsive, bilingual, single-file application foundation.
+- **One-sentence purpose:** Count characters, words and lines, then copy the text or save it as a file.
 - **Primary users:** Developers and LLM coding agents starting a new browser utility.
 - **Release artifacts:** `dist/index.html`, `dist/index.self-extract.html`, and a repository-root copy of the readable build named from `repository.name` with a leading `htmlapps-` removed
 
@@ -26,7 +26,7 @@ A successful replacement app should state here:
 2. Enter or paste text.
 3. See character, word, and line counts update immediately.
 4. Edit the suggested output filename, then copy or download the text.
-5. Use Clear or Restore sample and undo the reversible change from the toast when needed.
+5. Use Clear or Use sample and undo the reversible change from the toast when needed.
 6. Reload and recover the locally saved text.
 
 ## 4. Functional requirements
@@ -37,15 +37,15 @@ A successful replacement app should state here:
 - Copy text with a compatibility fallback.
 - Download UTF-8 plain text with a user-editable output filename and a predictable `.txt` extension.
 - Save the current text in local storage when available.
-- Use the reusable `AppToast.show()` Undo pattern for reversible Clear / Restore sample operations. Reserve `AppConfirm.ask()` for irreversible or high-risk actions.
+- Use the reusable `AppToast.show()` Undo pattern for reversible Clear / Use sample operations. Reserve `AppConfirm.ask()` for irreversible or high-risk actions.
 - Switch Japanese and English without reloading.
 - Use a light-only interface; do not add a dark-mode or theme switcher.
-- Expose build version, generation timestamp, and embedded dependency count in a collapsed section at the end of the Help dialog, not in the main workspace.
+- End Help with a collapsed “アプリ情報” / “About this app” section outside the app-specific help markers. Include the version, MIT License, UTC build time and expandable full license text. Show library details and notices only for bundled dependencies.
 
 ## 5. Data and privacy
 
 - Input text remains in browser memory and local storage.
-- The app performs no runtime network request.
+- The app makes no runtime network requests. Only following the desktop GitHub link opens an external site.
 - There is no server-side storage, login, analytics, telemetry, or tracking.
 - Download occurs only after a user action.
 
@@ -89,10 +89,11 @@ Target current stable desktop and mobile Chromium, Firefox and Safari. Direct `f
 - The generated HTML contains no external script, stylesheet, frame, module import, or CSS asset URL.
 - Runtime CSP includes `connect-src 'none'`.
 - The full core user flow works after opening either generated HTML directly.
-- No data leaves the page.
-- Japanese and English copy fit at 320px, 390px and desktop widths, with the same title size at each width. The local badge and redundant footer are hidden on narrow screens; privacy and license information remain reachable in Help/README.
-- The header provides the sole app title, the intro contains only the description, and the language switch uses EN / JA.
-- Copy, download, restore sample and clear have SVG icons and localized visible labels; mobile action rows use two equal-width columns with 44px minimum tap targets.
+- No user data is sent to GitHub or any other service. The repository link contains no input text or filename.
+- Japanese and English copy fit at 320px, 390px and desktop widths, with the same title size at each width. At 820px and below the local-processing badge and footer are hidden. Privacy details and the full license remain available in Help.
+- The header has the app name, EN / JA switch and Help button, without a version. Use the configured description beneath it, not a second title.
+- The desktop footer shows `v{version} · MIT License` on the left and a GitHub link on the right. The original starter links to the template. A derived app uses its own configured repository or omits the link when it is not configured.
+- Copy, download, use sample and clear have SVG icons and localized visible labels; mobile action rows use two equal-width columns with 44px minimum tap targets.
 - Language switching and reload preserve deliberately empty text and other user input.
 - Clear happens immediately but offers Undo for long enough to recover the previous text.
 - The output filename can be edited before download; invalid filename characters are sanitized and an empty name falls back to the app slug.
@@ -122,9 +123,10 @@ The upper-right header includes a compact help button. It opens a bilingual “�
 - the real user workflow,
 - privacy and local-processing behavior,
 - limitations and data-loss risks,
-- any browser or device constraints relevant to the app.
+- any browser or device constraints relevant to the app,
+- app information and license text, available offline.
 
-Acceptance criteria: help content is updated together with each user-facing behavior change, contains no leftover starter instructions, and remains fully scrollable at narrow smartphone widths / short viewport heights so the final item and close control are always reachable.
+Acceptance criteria: keep instructions in sync with the app and remove starter-only advice. While Help is open, the page behind it stays still. On short and narrow screens the last line of the expanded license and the close button remain reachable. Close with ×, `Esc` or a click outside the dialog.
 
 ## WebRTC readiness requirement
 

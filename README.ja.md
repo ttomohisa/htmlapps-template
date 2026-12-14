@@ -48,13 +48,19 @@ GitHub Pagesから最初のHTMLを取得した後は、アプリ内の処理を�
 1. GitHubでこのリポジトリを開きます。
 2. **Use this template** から新しいリポジトリを作成します。
 3. `APP_SPEC.md` を作りたいアプリの仕様へ書き換えます。
-4. `app.config.json` のアプリ名、slug、バージョン、説明、リポジトリ情報を変更します。
+4. `app.config.json` にアプリ名（`name` / `nameJa`）、説明（`description` / `descriptionJa`）、`slug`、`version` を設定します。GitHubの所有者名は `repository.owner`、リポジトリ名は `repository.name` に、URLではなく名前だけを入れます。
 5. コーディングLLMには、実装前に `AGENTS.md` を読むよう指示します。
-6. `src/index.template.html` を編集し、必要に応じて `components/` の共通部品を利用します。
+6. `src/index.template.html` の `APP:BEGIN` ～ `APP:END` を画面に、`APP:SCRIPT:BEGIN` ～ `APP:SCRIPT:END` を処理に、`APP:HELP:BEGIN` ～ `APP:HELP:END` を実際のアプリのヘルプに置き換えます。日本語と英語の両方を更新し、必要に応じて `components/` の共通部品を使います。
 7. Windowsで `build-standalone.bat` を実行します。最初にリポジトリ内の `.ps1` を構文解析し、Windows PowerShell 5.1で問題になるBOMなし非ASCIIソースも検出してからビルドします。
 8. `dist/` に生成されたHTMLを直接開き、必要に応じてネットワークを切った状態でも主要機能を確認します。
 
 そのまま利用できる依頼文と推奨手順は [LLMでアプリを作る手順](docs/LLM_WORKFLOW.ja.md) にあります。
+
+### 共通レイアウト
+
+- ヘッダーにはアプリ名と言語切り替え、ヘルプボタンを表示します。その下にはタイトルを繰り返さず、短い説明を1文だけ添えます。
+- PCのフッターには `v{version} · MIT License` とGitHubへのリンクを表示します。リンク先は初期状態ではこのテンプレートです。新しいアプリでは設定したリポジトリに切り替わります。日英READMEのバッジやデモのリンクは別途変更してください。
+- 画面幅が820px以下のときはフッターと「完全ローカル処理」を非表示にします。どの画面幅でも「使い方と注意事項」末尾の「アプリ情報」で、バージョン、ライセンス、生成日時（UTC）を確認できます。`LICENSE` の全文はオフラインでも読めます。
 
 ### ローカルでビルドする
 
@@ -76,7 +82,7 @@ dist/
 └─ .nojekyll
 ```
 
-`dist/index.html` と `dist/index.self-extract.html` は生成物です。直接編集せず、`src/index.template.html` を変更して再ビルドしてください。
+`dist/index.html` と `dist/index.self-extract.html`、リポジトリ直下の通常版HTMLは生成物です。直下のファイル名は `repository.name` の先頭から `htmlapps-` を外した名前（例：`htmlapps-tap-counter` → `tap-counter.html`）で、内容は `dist/index.html` と同じです。直接編集せず、`src/index.template.html` を変更して再ビルドしてください。
 
 ## 使い方
 
@@ -289,7 +295,7 @@ GitHub Pages版では最初のHTML取得に通信が必要です。完全にネ�
 
 スターターアプリは初期状態では第三者の実行時依存ライブラリを持ちません。
 
-各アプリで追加したライブラリは `dependencies.json` に固定バージョンで宣言し、`dependencies.lock.json` でtarballを固定します。ライセンス上必要なものはそのアプリの `THIRD_PARTY_NOTICES.md` にも反映してください。週次チェックはIssue通知だけで、更新自体は人が判断します。
+ライブラリは `dependencies.json` に固定バージョンで追加し、`dependencies.lock.json` を同期します。ヘルプには内包したライブラリの一覧と `THIRD_PARTY_NOTICES.md` の内容が表示されます。必要な表記は、ひな形を開始・終了マーカーごと置き換えるか、`TEMPLATE:END` より後に追記してください。マーカー内の文章はアプリには入りません。週次チェックはIssue通知だけで、更新は人が判断します。
 
 ## Contributing
 

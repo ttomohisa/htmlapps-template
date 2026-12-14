@@ -12,7 +12,7 @@ const config=require('../app.config.json');
    const context=await browser.newContext({viewport:{width,height},locale:'ja-JP',deviceScaleFactor:1,hasTouch:width<820});
    try{
     const page=await context.newPage();await page.goto(pathToFileURL(path.resolve(__dirname,'../dist/index.html')).href);
-    await page.locator('#editor').fill('旅行の持ち物リスト\n\n・充電器とモバイルバッテリー\n・着替えと洗面用品\n・交通チケットと宿泊先の予約情報\n・折りたたみ傘\n\n出発前に確認して、テキストとして保存します。');
+    await page.locator('#editor').fill('旅行の持ち物リスト\n\n・充電器とモバイルバッテリー\n・着替えと洗面用品\n・交通チケットと宿泊先の予約情報\n・折りたたみ傘\n・常備薬と絆創膏');
     await page.locator('#outputFilename').fill('travel-checklist');await page.locator('#outputFilename').blur();
     await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(__dirname,'../assets',name),animations:'disabled'});
    }finally{await context.close();}

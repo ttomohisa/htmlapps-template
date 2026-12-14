@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Show the configured app name and description without a header version or developer cards. Put the version, license and GitHub link in the desktop footer.
+- Make Help keyboard-accessible and lock background scrolling. Include the UTC build time, full app license and any bundled library notices offline in About this app.
+- Separate the replaceable editor logic from the shared shell. Update the bilingual starter instructions, screenshots and responsive tests.
+- Point the reusable file picker arrow down on desktop and hide the drop prompt and arrow on phones, keeping the optional media fallback.
+
 ## 1.4.0 - Shared UI, WebRTC reliability, and release validation - 2026-11-25
 
 - Harden WebRTC QR generation and designated-channel closure, progress cancellation, fullscreen request cancellation and clipboard races; expand lifecycle and mocked publish tests.

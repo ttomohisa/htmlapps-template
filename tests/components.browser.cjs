@@ -27,6 +27,16 @@ const html=names.map(n=>'<section id="'+n+'">'+fs.readFileSync(path.join(__dirna
     window.compare=AppBeforeAfter.mount(q('.bk-compare'));
   });
   assert.ok(await page.locator('[data-fallback]').isVisible());
+  assert.ok(!(await page.locator('[data-drop-hint]').isVisible()));
+  assert.ok(!(await page.locator('[data-drop] > svg').isVisible()));
+  const desktop=await browser.newPage({viewport:{width:1360,height:900},hasTouch:false});
+  try {
+    await desktop.setContent(fs.readFileSync(path.join(__dirname,'../components/file-picker.html'),'utf8'));
+    await desktop.evaluate(()=>AppFilePicker.mount(document.querySelector('[data-file-picker]'),{mediaFallback:true,onFiles:()=>{}}));
+    assert.ok(!(await desktop.locator('[data-fallback]').isVisible()));
+    assert.ok(await desktop.locator('[data-drop-hint]').isVisible());
+    assert.ok(await desktop.locator('[data-drop] > svg').isVisible());
+  }finally{await desktop.close();}
   await page.evaluate(()=>{window.first=picker.submit([new File(['a'],'old.png')]);window.second=picker.submit([new File(['b'],'new.png')]);pending[1]();});
   await page.evaluate(()=>second);await page.evaluate(()=>pending[0]());assert.equal(await page.evaluate(()=>first),false);assert.equal(await page.locator('[data-picked]').textContent(),'new.png');
   await page.locator('[data-remove]').click();assert.ok(!(await page.locator('[data-selected]').isVisible()));
