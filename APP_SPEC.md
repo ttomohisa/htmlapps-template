@@ -27,7 +27,7 @@ A successful replacement app should state here:
 3. See character, word, and line counts update immediately.
 4. Edit the suggested output filename, then copy or download the text.
 5. Use Clear or Use sample and undo the reversible change from the toast when needed.
-6. Reload and recover the locally saved text.
+6. Reload to recover the last saved text and language when local storage is available. The filename resets to the app slug.
 
 ## 4. Functional requirements
 
@@ -36,7 +36,7 @@ A successful replacement app should state here:
 - Calculate approximate word and line counts.
 - Copy text with a compatibility fallback.
 - Download UTF-8 plain text with a user-editable output filename and a predictable `.txt` extension.
-- Save the current text in local storage when available.
+- Save the current text and language choice in local storage when available. Do not store the output filename.
 - Use the reusable `AppToast.show()` Undo pattern for reversible Clear / Use sample operations. Reserve `AppConfirm.ask()` for irreversible or high-risk actions.
 - Switch Japanese and English without reloading.
 - Use a light-only interface; do not add a dark-mode or theme switcher.
@@ -44,7 +44,7 @@ A successful replacement app should state here:
 
 ## 5. Data and privacy
 
-- Input text remains in browser memory and local storage.
+- Input text and the language choice stay in the browser. When local storage is unavailable, edits remain in memory only.
 - The app makes no runtime network requests. Only following the desktop GitHub link opens an external site.
 - There is no server-side storage, login, analytics, telemetry, or tracking.
 - Download occurs only after a user action.
@@ -94,8 +94,10 @@ Target current stable desktop and mobile Chromium, Firefox and Safari. Direct `f
 - The header has the app name, EN / JA switch and Help button, without a version. Use the configured description beneath it, not a second title.
 - The desktop footer shows `v{version} · MIT License` on the left and a GitHub link on the right. The original starter links to the template. A derived app uses its own configured repository or omits the link when it is not configured.
 - Copy, download, use sample and clear have SVG icons and localized visible labels; mobile action rows use two equal-width columns with 44px minimum tap targets.
-- Language switching and reload preserve deliberately empty text and other user input.
-- Clear happens immediately but offers Undo for long enough to recover the previous text.
+- Switching languages preserves the current text, including deliberately empty text, and the edited filename.
+- On reload, use the saved language if valid, otherwise the default. Restore saved text even if it is empty. Use the sample only if no saved text is available. Reset the output filename to the app slug.
+- Clear and Use sample offer Undo when they change the text. Repeating either action without changing the text must preserve the previous Undo. Copy and download feedback must not discard an active Undo or change what it restores.
+- Ignore delayed copy results after a newer edit or output action. They must not replace a newer message, interrupt Undo, move focus or change the selection.
 - The output filename can be edited before download; invalid filename characters are sanitized and an empty name falls back to the app slug.
 
 ## 11. Open decisions for a new app

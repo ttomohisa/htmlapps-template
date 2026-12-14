@@ -567,7 +567,7 @@
       <ol>
         <li data-i18n="helpStep1">文章を入力するか、貼り付けます。</li>
         <li data-i18n="helpStep2">「コピー」で全文をコピーします。ファイルに保存するには、名前を確認して「テキスト保存」を押します。</li>
-        <li data-i18n="helpStep3">「例文に戻す」や「消去」の直後は「元に戻す」で取り消せます。</li>
+        <li data-i18n="helpStep3">「例文に戻す」や「消去」の直後は「元に戻す」で取り消せます。編集を始めるとボタンは消えます。</li>
       </ol>
 
       <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
@@ -716,7 +716,7 @@
           helpBasicsTitle: '基本操作',
           helpStep1: '文章を入力するか、貼り付けます。',
           helpStep2: '「コピー」で全文をコピーします。ファイルに保存するには、名前を確認して「テキスト保存」を押します。',
-          helpStep3: '「例文に戻す」や「消去」の直後は「元に戻す」で取り消せます。',
+          helpStep3: '「例文に戻す」や「消去」の直後は「元に戻す」で取り消せます。編集を始めるとボタンは消えます。',
           helpPrivacyTitle: 'プライバシー',
           helpPrivacyBody: '入力した文章はブラウザー内で処理・自動保存し、外部には送信しません。',
           helpNotesTitle: '注意事項',
@@ -735,7 +735,7 @@
           helpBasicsTitle: 'Basics',
           helpStep1: 'Type or paste your text.',
           helpStep2: 'Select Copy for the full text, or edit the filename and select Download.',
-          helpStep3: 'After choosing Use sample or Clear, select Undo to restore your text.',
+          helpStep3: 'After Use sample or Clear, select Undo to restore your text. Editing the text dismisses Undo.',
           helpPrivacyTitle: 'Privacy',
           helpPrivacyBody: 'Your text stays in this browser. The app never uploads it.',
           helpNotesTitle: 'Notes',
@@ -914,7 +914,10 @@
       const editor = $('#editor');
       const outputFilename = $('#outputFilename');
       let storageSaved = null;
-      let editGeneration = 0;
+      let outputGeneration = 0;
+      let pendingUndo = null;
+      let feedback = null;
+      let toastTimer = 0;
       const downloadUrls = new Set();
 
       const sampleText = {
@@ -931,25 +934,74 @@
         $('#saveStatus').textContent = translate(storageSaved === true ? 'savedLocally' : storageSaved === false ? 'notSaved' : 'notYetSaved');
         $('#saveStatus').classList.toggle('is-warning', storageSaved === false);
       }
-      function saveText() {
-        editGeneration += 1;
+      // Output feedback can share the toast, but must not shorten or renew Undo.
+      function renderToast() {
+        clearTimeout(toastTimer);
+        const now = performance.now();
+        if (feedback && feedback.until <= now) feedback = null;
+        if (pendingUndo && pendingUndo.until <= now) pendingUndo = null;
+        const notices = [feedback, pendingUndo].filter(Boolean);
+        if (!notices.length) return AppToast.dismiss();
+        showToast(notices.map(item => translate(item.key)).join(' · '), {
+          duration: 0,
+          tone: feedback?.tone,
+          actionLabel: pendingUndo ? translate('undo') : '',
+          onAction: pendingUndo ? undoEdit : null
+        });
+        const nextExpiry = Math.min(...notices.map(item => item.until));
+        toastTimer = setTimeout(renderToast, Math.ceil(nextExpiry - now));
+      }
+      function report(key, tone = 'default') {
+        feedback = { key, tone, until: performance.now() + 3200 };
+        renderToast();
+      }
+      function saveText(undo = null) {
+        outputGeneration += 1;
+        pendingUndo = undo;
+        feedback = null;
         storageSaved = writeStorage(textKey, editor.value);
         updateStats();
+        renderToast();
+      }
+      function replaceText(value, key, duration) {
+        const before = editor.value;
+        if (before === value) return;
+        editor.value = value;
+        saveText({ key, before, until: performance.now() + duration });
+        if (!value) editor.focus();
+      }
+      function undoEdit() {
+        if (!pendingUndo || pendingUndo.until <= performance.now()) return renderToast();
+        editor.value = pendingUndo.before;
+        saveText();
+        editor.focus();
+        report('undone');
       }
       async function copyText() {
-        const value=editor.value,generation=editGeneration;
+        const generation = ++outputGeneration;
+        const previousFocus = document.activeElement;
+        let copied = false;
         try {
-          await navigator.clipboard.writeText(value);
-          showToast(translate('copied'));
+          await navigator.clipboard.writeText(editor.value);
+          copied = true;
         } catch {
-          if(generation!==editGeneration){showToast(translate('copyFailed'),{tone:'warning'});return;}
-          const previousFocus = document.activeElement;
-          const start = editor.selectionStart, end = editor.selectionEnd;
-          let ok = false;
-          try { editor.focus(); editor.select(); ok = document.execCommand('copy'); } catch { /* Report failure below. */ }
-          finally { editor.setSelectionRange(start,end); if(previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({preventScroll:true}); }
-          showToast(translate(ok ? 'copied' : 'copyFailed'), {tone:ok?'success':'warning'});
+          if (generation !== outputGeneration) return;
+          // A delayed denial must not select text after the user moved elsewhere.
+          if (document.activeElement === previousFocus) {
+            const { selectionStart, selectionEnd, selectionDirection } = editor;
+            try {
+              editor.focus({ preventScroll: true });
+              editor.select();
+              copied = document.execCommand('copy');
+            } catch { /* Report failure below. */ }
+            finally {
+              editor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+              if (previousFocus === document.body) editor.blur();
+              else if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+            }
+          }
         }
+        if (generation === outputGeneration) report(copied ? 'copied' : 'copyFailed', copied ? 'success' : 'warning');
       }
       function normalize(value,extension='txt',fallback='output'){
         const ext=String(extension).replace(/^\./,'').toLowerCase();if(!/^[a-z0-9]{1,12}$/.test(ext))throw new TypeError('invalid extension');
@@ -963,6 +1015,7 @@
         return normalize(outputFilename.value,'txt',APP_CONFIG.slug||'text').slice(0,-4);
       }
       function downloadText() {
+        outputGeneration += 1;
         let url, anchor;
         try {
           const filenameBase = normalizedFilenameBase();
@@ -972,8 +1025,8 @@
           anchor = document.createElement('a');
           anchor.href = url; anchor.download = filenameBase + '.txt'; anchor.hidden = true;
           document.body.append(anchor); anchor.click();
-          showToast(translate('downloaded'), { tone: 'success' });
-        } catch { showToast(translate('downloadFailed'), {tone:'warning'}); }
+          report('downloaded', 'success');
+        } catch { report('downloadFailed', 'warning'); }
         finally {
           anchor?.remove();
           if(url) setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.delete(url);},60000);
@@ -981,36 +1034,21 @@
       }
 
       window.addEventListener('pagehide',()=>{for(const url of downloadUrls) URL.revokeObjectURL(url);downloadUrls.clear();});
-      editor.addEventListener('input', () => { AppToast.dismiss(); saveText(); });
+      editor.addEventListener('input', () => saveText());
       outputFilename.addEventListener('blur', () => { outputFilename.value = normalizedFilenameBase(); });
       $('#copyButton').addEventListener('click', copyText);
       $('#downloadButton').addEventListener('click', downloadText);
-      $('#sampleButton').addEventListener('click', () => {
-        const before = editor.value;
-        editor.value = sampleText[language];
-        saveText();
-        const generation=editGeneration;
-        showToast(translate('restored'), { actionLabel: translate('undo'), onAction: () => { if(generation!==editGeneration)return; editor.value = before; saveText(); editor.focus(); showToast(translate('undone')); } });
-      });
-      $('#clearButton').addEventListener('click', () => {
-        if (!editor.value) return;
-        const before = editor.value;
-        editor.value = '';
-        saveText();
-        editor.focus();
-        const generation=editGeneration;
-        showToast(translate('cleared'), {
-          actionLabel: translate('undo'),
-          onAction: () => { if(generation!==editGeneration)return; editor.value = before; saveText(); editor.focus(); showToast(translate('undone')); },
-          duration: 5000
-        });
-      });
+      $('#sampleButton').addEventListener('click', () => replaceText(sampleText[language], 'restored', 3200));
+      $('#clearButton').addEventListener('click', () => replaceText('', 'cleared', 5000));
 
       const storedText = readStorage(textKey);
       editor.value = storedText ?? sampleText[language];
       storageSaved = storedText !== null ? true : null;
       outputFilename.value = APP_CONFIG.slug || 'text';
-      document.addEventListener('app:languagechange', updateStats);
+      document.addEventListener('app:languagechange', () => {
+        updateStats();
+        if (feedback || pendingUndo) renderToast();
+      });
       updateStats();
       // APP:SCRIPT:END
     })();

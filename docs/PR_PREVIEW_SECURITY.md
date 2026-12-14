@@ -1,7 +1,11 @@
 # PR preview security
 
-PR builds run with a read-only token, no Cloudflare secrets, and no persisted checkout credentials. A default-branch workflow validates the source run, repository, open PR, current head SHA, and named artifact before deploying static files on a fresh runner. Artifact code, npm settings, and Wrangler configuration are never executed by the deployment job. The selective MT wrapper, where required, comes from the immutable trusted workflow revision.
+1. **Build** ([preview.yml](../.github/workflows/preview.yml)). For same-repository PRs to `main`, the build uses read-only repository access, no Cloudflare secrets and no persisted checkout credentials. It uploads `dist/` as `pr-preview-site`.
+2. **Deploy** ([preview-deploy.yml](../.github/workflows/preview-deploy.yml)). A successful build triggers the default-branch workflow. It validates the source run, repository, open PR, head SHA and named artifact. A fresh deployment runner repeats the checks and validates the static files. It uses scripts from the trusted workflow revision, not code, npm settings or Wrangler configuration from the artifact.
+3. **Verify and report.** Once the URL is posted, a separate read-only job checks for HTTP 200 without Cloudflare credentials. A trusted job reports this on the PR commit as `PR preview browser tests`. Despite the name, this template only probes the public URL over HTTP. The Playwright tests in [standalone validation](../.github/workflows/build-standalone.yml) run against local files.
 
-Public HTTP and browser checks run against the deployed URL on separate runners with read-only repository access and no Cloudflare credentials. Existing browser checks and their evidence uploads are retained. A separate trusted job reports their result on the PR commit. Preview configuration changes take effect after merge into the default branch. Cleanup uses the trusted base workflow and never checks out PR content. Cloudflare secrets must remain scoped to the least privileges required; repository writers can change workflows, so this separation does not replace branch protection or review.
+[preview-command.cjs](../.github/scripts/preview-command.cjs) generates `preview-control/wrangler.json` under `RUNNER_TEMP` for the shared `bk-previews` Worker. The root `wrangler.preview.jsonc` is an example, not a workflow input. Changes to trusted deployment scripts take effect after merge into the default branch.
+
+Cleanup uses the trusted base workflow and never checks out PR content. Cloudflare secrets must remain scoped to the least privileges required; repository writers can change workflows, so this separation does not replace branch protection or review.
 
 No Codex Security scan or paid scanning workflow is introduced.

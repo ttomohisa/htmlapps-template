@@ -33,7 +33,7 @@ GitHub Pages delivers the initial HTML. The starter is designed so application p
 - Avoid runtime CDN, remote fonts, analytics, and telemetry by default
 - Run a Windows PowerShell syntax / encoding preflight before builds so quoting errors and BOM-less non-ASCII scripts fail early
 - Validate builds and deploy GitHub Pages with GitHub Actions
-- Create Cloudflare Workers PR Previews when Cloudflare repository secrets are configured, then probe and comment the stable Preview URL
+- Post the Cloudflare Workers preview URL on eligible PRs, then check that it returns HTTP 200
 - Use `assets/favicon.svg` as the single icon source for both the browser favicon and upper-left application brand icon
 - Start with Japanese / English UI, responsive layout, keyboard access, and a light-only interface
 - Reuse confirmation dialogs, Undo toasts, popover menus, numeric setting fields, async-state guards, and smartphone bottom bars with page switching
@@ -48,11 +48,12 @@ GitHub Pages delivers the initial HTML. The starter is designed so application p
 1. Open this repository on GitHub.
 2. Choose **Use this template** and create a new repository.
 3. Rewrite `APP_SPEC.md` for the app you want to build.
-4. In `app.config.json`, set `name` / `nameJa`, `description` / `descriptionJa`, `slug` and `version`. Enter the GitHub owner and repository name separately in `repository.owner` and `repository.name`, not as a URL.
-5. Tell your coding LLM to read `AGENTS.md` before implementation.
-6. In `src/index.template.html`, replace the workspace between `APP:BEGIN` and `APP:END`, the demo logic between `APP:SCRIPT:BEGIN` and `APP:SCRIPT:END`, and the instructions between `APP:HELP:BEGIN` and `APP:HELP:END`. Update both languages. Reuse `components/` where appropriate.
-7. Run `build-standalone.bat` on Windows. It first validates every repository `.ps1` file for parser errors and unsafe BOM-less non-ASCII source, then starts the build.
-8. Test the generated files in `dist/`, including with the network disabled where applicable.
+4. In `app.config.json`, set `name` / `nameJa`, `description` / `descriptionJa` and the actual GitHub `repository.owner` and `repository.name` (not a URL). Set `version` to a stable `X.Y.Z` such as `1.0.0` and `slug` to a name like `tap-counter` (lowercase ASCII letters and digits, with single hyphens between groups).
+5. **Changing the slug skips the starter’s browser and translation checks.** In the same PR, replace those checks with tests of your app’s layout, main workflow and Japanese/English keys. Remove the starter-only conditions and run the replacements in both PR and release CI. See [the setup checklist](AGENTS.md#starting-a-new-app).
+6. Ask your coding LLM to read `AGENTS.md` first. In `src/index.template.html`, replace the workspace (`APP:BEGIN` to `APP:END`), logic (`APP:SCRIPT:BEGIN` to `APP:SCRIPT:END`) and Help (`APP:HELP:BEGIN` to `APP:HELP:END`). Reuse `components/` where appropriate.
+7. Match the `data-i18n` keys in the markup to entries in `translations.ja` and `translations.en` **outside** those sections. The app replaces the HTML text on startup and every language switch.
+8. Run `build-standalone.bat` on Windows. It checks PowerShell syntax and encoding before building.
+9. Open both HTML files in `dist/` offline. Switch languages and check that Help describes the new app in both.
 
 A reusable LLM request and workflow are available in [LLM Workflow](docs/LLM_WORKFLOW.md).
 
@@ -122,15 +123,17 @@ Configure these repository secrets under **Settings → Secrets and variables �
 - `CLOUDFLARE_API_TOKEN` — a token that can edit Workers Scripts
 - `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID that owns the Preview Worker
 
-When both secrets are available, `.github/workflows/preview.yml` runs on PR open/update/reopen, performs the normal PowerShell preflight and repository check, builds `dist`, and deploys it with pinned Wrangler `4.135.0` to the shared `bk-previews` Worker. Each repository/PR gets a stable Preview identified from the GitHub repository ID and PR number. The workflow probes the URL and posts or updates the Preview link on the PR. `.github/workflows/preview-cleanup.yml` runs separately when the PR closes and deletes that Preview.
+Set both secrets in each new repository. They are not copied from this template.
 
-Preview deployment is limited to branches from the same repository so Cloudflare credentials are not exposed to forked pull requests. Repositories created from this template do not inherit GitHub Actions secrets; configure the two secrets in each repository where PR Preview hosting is desired. If the secrets are absent, the build still runs and Preview deployment is skipped with a workflow notice.
+1. **Build.** For same-repository PRs targeting `main`, `.github/workflows/preview.yml` checks and builds `dist/` on open, update or reopen. It uploads `pr-preview-site` without using Cloudflare credentials.
+2. **Deploy.** After a successful build, `.github/workflows/preview-deploy.yml` on the default branch checks the run, open PR, current head SHA and artifact. With both secrets configured, it publishes to `bk-previews` using Wrangler `4.135.0` and posts or updates the PR’s stable URL. Without them it skips deployment with a notice.
+3. **Verify.** A separate read-only job checks for HTTP 200. The report job attaches the result to the PR commit. The URL can appear before verification finishes.
 
-`wrangler.preview.jsonc` is Preview-only configuration. Production publishing remains on GitHub Pages unless an application intentionally changes its hosting setup.
+`.github/scripts/preview-command.cjs` generates `preview-control/wrangler.json` in the runner’s temporary directory. The workflow does not read the example `wrangler.preview.jsonc`. See [PR preview security](docs/PR_PREVIEW_SECURITY.md). Preview cleanup is separate (`.github/workflows/preview-cleanup.yml`), as is production deployment to GitHub Pages.
 
 ## Versioned releases
 
-After setting the actual repository owner/name in `app.config.json`, prepare a new stable SemVer and `docs/releases/vX.Y.Z.md` in a PR. The release workflow validates and packages the two standalone HTML files, then creates a tag and GitHub Release on `main` only. The unchanged starter metadata does not publish releases. See [Release workflow](docs/RELEASING.md).
+For a derived app, set the actual repository owner/name in `app.config.json`. In a PR, bump `version` to a new stable `X.Y.Z` and add non-empty `docs/releases/vX.Y.Z.md`. After validation on `main`, the workflow tags the tested commit and publishes both HTML files and `SHA256SUMS`. With valid settings, a PR or push without the notes file skips packaging and publication. The template’s `OWNER` placeholder disables automatic app releases. See [Release workflow](docs/RELEASING.md).
 
 ## Publish with GitHub Pages
 

@@ -10,6 +10,12 @@ This file is the first instruction for any coding LLM or agent working in this r
 4. Inspect the current implementation before changing code.
 5. Implement, build, verify, and update documentation in the same task.
 
+## Starting a new app
+
+- Set `repository.owner` and `repository.name` to the real GitHub names. Use a stable `X.Y.Z` version without leading zeros or suffixes and a lowercase ASCII slug such as `tap-counter` (letters and digits separated into groups by single hyphens).
+- Changing `slug` from `single-html-app-starter` skips both `tests/starter-layout.browser.cjs` and `tests/starter-behavior.browser.cjs`, plus the translation-key test in `tests/component-contracts.test.cjs`. In the same PR, replace those checks with the new app’s layout, workflow and translation checks and remove their starter-only conditions. Keep the common component tests.
+- Keep the test entry points or update both `.github/workflows/build-standalone.yml` and `.github/workflows/release.yml`. Check the logs to confirm the new tests ran, not just that CI passed.
+
 ## Non-negotiable product constraints
 
 - Generate two one-file release variants: readable `dist/index.html` and gzip self-extracting `dist/index.self-extract.html`. A normal build must also copy the readable file to the repository root as `<repository-name-without-htmlapps-prefix>.html` (for example `htmlapps-tap-counter` → `tap-counter.html`).
@@ -212,7 +218,7 @@ Do not claim a browser, device, build, or network test was performed unless it w
 
 - Keep a compact help button in the upper-right header next to the language switcher.
 - The button opens a native `<dialog>` titled “使い方と注意事項” / “How to use & notes”.
-- Whenever application behavior changes, update the content between `APP:HELP:BEGIN` and `APP:HELP:END` in the same change.
+- Whenever behavior changes, update Help between `APP:HELP:BEGIN` and `APP:HELP:END`. Match its `data-i18n` keys to entries in `translations.ja` and `translations.en` outside the markers. `applyLanguage()` replaces the HTML text on startup and every language switch. Check both languages after switching.
 - Include actual basic operations, privacy behavior, limitations, and data-loss risks. Do not leave starter-specific help in a finished app.
 - While Help is open, scroll the dialog body, not the page behind it. Keep the close button, `Esc`, and backdrop click working.
 - On smartphones and short viewports, keep the header fixed inside the dialog and make the body itself scrollable with safe-area-aware bottom padding. Verify that the final help item can always be reached without the dialog extending beyond the viewport.
@@ -246,7 +252,7 @@ For WebRTC DataChannel apps, never treat raw `RTCPeerConnection.connectionState 
 - Language switching must preserve selected files, editing state, settings, pending drafts and intentionally empty input. Test switching both ways in the middle of a workflow.
 - Use the canonical favicon artwork without excess internal padding; check actual appearance at 48/96px and keep the favicon/header/self-extract icon payload identical.
 - Test at 320px, 390px and a desktop width around 1360px, with both languages and a short smartphone viewport. Check fixed bars, long names, help scroll, touch actions and no overflow. Update app-specific browser regression tests; the starter's browser tests are examples to replace when changing the demo.
-- For release-ready apps, use the release workflow described in `docs/RELEASING.md`. Prepare a new SemVer and versioned notes in the PR. The validated main commit is tagged/published only after merge; PRs must have read-only permissions. Never move an existing tag or overwrite a published release.
+- For release-ready apps, use the release workflow described in `docs/RELEASING.md`. Prepare a new stable `X.Y.Z` and non-empty `docs/releases/vX.Y.Z.md` in the PR. The validated main commit is tagged/published only after merge; PRs must have read-only permissions. Never move an existing tag or overwrite a published release.
 
 - WebRTC QR scanning: keep the guide square, decode the full undistorted frame and invalidate pending camera/decoder work on close or switch. Keep diagnostic details collapsed with practical failure guidance and retain designated-channel readiness.
 

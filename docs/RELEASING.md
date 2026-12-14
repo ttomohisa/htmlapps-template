@@ -1,31 +1,32 @@
 # Release workflow / リリース手順
 
-The template includes an automatic release workflow for configured application repositories.
-It is independent of Pages and Cloudflare Preview. The unconfigured starter is deliberately skipped.
+[The app release workflow](../.github/workflows/release.yml) is separate from GitHub Pages and Cloudflare previews. This template keeps the `OWNER` placeholder. Merging a change here does not automatically create a tag or GitHub Release.
 
-1. Set `repository.owner` and `repository.name` in app.config.json to the actual GitHub repository. Set the app slug and stable SemVer (MAJOR.MINOR.PATCH).
-2. For every release, bump the version and add a non-empty `docs/releases/vX.Y.Z.md` describing changes, checks, and known limitations. Update CHANGELOG and both READMEs as needed.
-3. Open a PR and review the normal build and app-specific tests. PR validation is read-only; only the owner merges.
-4. A push to main changing app.config.json, release notes or release tooling starts the release workflow. It rebuilds/verifies the exact commit, packages both standalone variants and SHA256SUMS, and uploads a short-lived CI artifact.
-5. A separate main-only job downloads the artifact, verifies the commit/version and hashes, creates the tag at the tested SHA, uploads the three assets to a draft release, then publishes. Existing published releases are skipped; a tag at a different commit is not moved. Retry a failed draft on the same commit using the failed workflow run.
+1. In `app.config.json`, set `repository.owner` and `repository.name` to the actual GitHub names. Use a stable `version` in `X.Y.Z` form (e.g. `1.0.0`, no leading zeros, prerelease or build suffix). Use lowercase ASCII letters and digits for `slug`, with single hyphens between groups, e.g. `tap-counter`. Release checks are stricter than the JSON schema.
+2. For each release, bump the version and add non-empty `docs/releases/vX.Y.Z.md` with the changes, checks and known limitations. Keep both standalone builds enabled and their output paths relative to and inside the checkout. Update the changelog and both READMEs as needed.
+3. Review the PR build and tests. [Replace the starter-only checks](../AGENTS.md#starting-a-new-app) when changing the slug. PR validation is read-only. Leave merging to the owner.
+4. Changes to `app.config.json`, `docs/releases/**`, either release script or the workflow itself trigger validation on PRs to `main` and pushes to `main`. For a configured release, it checks the build, unit tests and three browser engines, then packages both HTML files and `SHA256SUMS`.
+5. Only on `main`, a separate job verifies the tested commit, version, notes and asset hashes. It creates the tag at that commit, uploads all three assets to a draft and publishes it. It skips published releases and refuses to move a tag or publish a draft with unexpected assets. Retry an interrupted draft by rerunning the failed workflow on the same commit.
 
-Use a version bump for changes intended for distribution. An existing published version is never replaced. Manual dispatch on main can publish an as-yet-unpublished configured version. A draft interrupted during upload may be resumed for the same commit. Keep the application's actual browser regression suite in the validation job before packaging; the generic repository check does not prove application behavior.
+**Missing notes:** The workflow runs build and unit checks first. With matching repository names, it checks the stable version **before** looking for notes. An invalid version fails even without notes. With valid settings and no notes file, a PR or push skips the release workflow’s browser checks, packaging and publication. A manual run on `main` with matching repository names requires the file. An existing but empty file fails packaging. A manual run can publish a configured, unpublished version.
 
 ## 日本語
 
-実リポジトリと一致する owner/name を app.config.json に設定したアプリだけが対象です。リリースごとにバージョンを上げ、`docs/releases/vX.Y.Z.md` を PR に含めてください。PR では読み取り権限で検証し、main へのマージ後に検証済みのコミットへタグを作ります。通常版・自己展開版 HTML と SHA256SUMS を下書き Release に添付してから公開します。公開済み Release は上書きせず、別コミットを指すタグは移動しません。中断時は同じコミットの失敗したワークフローを再実行します。アプリ固有のブラウザ回帰検査を公開前の検証ジョブに追加してください。
+[アプリのリリース](../.github/workflows/release.yml)はGitHub PagesやCloudflareのプレビューとは別です。このテンプレートでは所有者名を仮の `OWNER` のままにしているため、マージしてもタグとGitHub Releaseは自動作成されません。
 
-Development PRs and pushes without versioned notes are still built but not published. A manual release dispatch on main with real repository metadata fails if the versioned notes are missing. This avoids publishing an initial development version simply because a new app sets its repository metadata.
+1. `app.config.json` の `repository.owner` と `repository.name` に実際のGitHubの所有者名とリポジトリ名を設定します。`version` は安定版の `X.Y.Z` 形式（例：`1.0.0`）です。各数値の先頭に余分なゼロを付けず、プレリリースやビルド情報も付けません。`slug` は半角英小文字と数字を使い、`tap-counter` のように単語をハイフン1つでつなぎます。リリース時の検査はJSONスキーマより厳しくなっています。
+2. リリースごとにバージョンを上げ、`docs/releases/vX.Y.Z.md` に変更内容・検証結果・既知の制約を書きます。通常版と自己展開版を両方とも有効にし、出力先はリポジトリ内の相対パスで指定します。必要に応じて変更履歴と日英READMEも更新します。
+3. PRでビルドとテストの結果を確認します。slugを変えたら、[スターター専用の検査を置き換えます](../AGENTS.md#starting-a-new-app)。PRでの検証は読み取り専用です。マージは所有者が行います。
+4. `app.config.json`、`docs/releases/**`、リリース用スクリプトのどちらか、またはワークフロー自体を変更すると、`main` 向けPRと `main` へのpushで検証が始まります。公開設定が揃っていれば、ビルド、単体テスト、3ブラウザーでの検査を経て、2種類のHTMLと `SHA256SUMS` をまとめます。
+5. `main` でのみ、別ジョブが対象コミット、バージョン、ノート、ファイルのハッシュを照合します。検証済みのコミットにタグを付け、下書きに3ファイルを添付してから公開します。公開済みReleaseは変更せず、別コミットのタグは移動しません。想定外の添付物がある下書きは公開しません。途中で止まった場合は、同じコミットで失敗したワークフローを再実行します。
 
-開発中にバージョン別リリースノートが未作成の場合はビルドだけを行い、公開しません。mainからの手動リリースでノートがなければエラーになります。
+**ノートがない場合：** まずビルドと単体テストを行います。所有者名とリポジトリ名が一致すると、ノートの有無より先にバージョンを検査します。形式が不正ならノートがなくてもエラーです。設定が正しく、ファイルが未作成の場合は、PRとpushではリリース用のブラウザー検査・パッケージ作成・公開をスキップします。実際のリポジトリ名と所有者名を設定して `main` から手動実行する場合はノートが必須です。空ファイルはパッケージ作成時にエラーになります。設定済みの未公開バージョンは手動実行でも公開できます。
 
 ## Release constraints and verification / 公開条件と検証
 
-Application publishing requires stable SemVer, the actual owner/name, non-empty versioned notes, a readable build and enabled self-extract build. Output paths must be relative to the checkout. The main release job also runs the common unit tests and three browser engines before packaging. Replace the starter-only test files with app-specific checks; retain the same workflow entrypoints or update both workflows. The publish job verifies release notes against the checked-out commit, refuses unexpected assets on a draft, and never modifies a published release. Publish behavior is covered with mocked GitHub API tests; actual repository permissions and a real release still require a configured repository.
+The [release tests](../tests/release.test.cjs) use a mock GitHub API. They do not verify the target repository’s permissions or create a real release.
 
-アプリの自動公開には安定版SemVer、実リポジトリのowner/name、空でないバージョン別ノート、通常版と有効化した自己展開版が必要です。出力パスはリポジトリ内の相対パスにします。mainのリリース検証では共通単体検査と3ブラウザーの検査も実施します。スターター専用テストをアプリ固有の検査へ置き換え、実行ファイル名を変える場合は両方のワークフローを更新してください。公開処理ではノートをコミットの内容と照合し、想定外の添付物がある下書きは公開せず、公開済みReleaseは変更しません。GitHub APIは模擬テストで検証しますが、実際の公開権限・Release作成は設定済みのリポジトリで確認が必要です。
-
-The template's placeholder repository metadata deliberately skips application publishing. A template-version change alone does not create a GitHub Release. / テンプレート自体の仮リポジトリ設定ではアプリの自動公開は行いません。テンプレートのバージョン変更だけでGitHub Releaseは作成されません。
+[リリーステスト](../tests/release.test.cjs)ではGitHub APIを模擬しています。実際の公開権限の確認やReleaseの作成は行いません。
 
 ## Template maintenance release / テンプレート本体のリリース
 

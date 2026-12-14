@@ -10,8 +10,8 @@ Give the coding LLM the repository and this instruction:
 
 1. Rewrite `APP_SPEC.md` with the concrete product.
 2. Inspect `components/` and reuse generic source snippets where they fit.
-3. In `app.config.json`, set the Japanese and English names and descriptions, slug, version, `repository.owner` and `repository.name`.
-4. Inspect the source before replacing the demo. Keep the shared header, desktop footer and About this app section. Update the workspace and app-specific Help text in both languages.
+3. In `app.config.json`, set the Japanese and English names and descriptions, a slug like `tap-counter`, a stable version like `1.0.0` and the actual `repository.owner` and `repository.name`. Changing the slug skips the starter browser and translation checks. [Replace them in the same PR](../AGENTS.md#starting-a-new-app).
+4. Inspect the source before replacing the demo. Keep the shared header, desktop footer and About this app section. Update the workspace, logic and Help. Match the `data-i18n` keys to entries in `translations.ja` and `translations.en` outside the markers. Switch languages and check Help again.
 5. Let the LLM add exact dependencies only when justified, then require it to sync `dependencies.lock.json`.
 6. For dependency upgrades, use `scripts/update-dependency.ps1`; scheduled dependency Issues are notifications only.
 7. Require the LLM to build after each meaningful implementation phase.
