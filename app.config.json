@@ -4,8 +4,8 @@
   "nameJa": "単一HTMLアプリ スターター",
   "slug": "single-html-app-starter",
   "version": "1.4.0",
-  "description": "A reusable starter for privacy-friendly, fully self-contained browser apps.",
-  "descriptionJa": "プライバシーに配慮した完全内包型ブラウザーアプリの再利用テンプレートです。",
+  "description": "Count characters, words, and lines as you type.",
+  "descriptionJa": "文字数・単語数・行数を確認できます。",
   "defaultLanguage": "auto",
   "repository": {
     "owner": "OWNER",

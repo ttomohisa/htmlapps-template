@@ -338,10 +338,33 @@ foreach ($dependency in $dependencies) {
   }
 }
 
+# A fork keeps the release-suppressing placeholders until its owner configures it.
+# Never send a user to a placeholder URL or back to the starter from a new app.
+$repositoryUrl = ""
+$owner = [string]$appConfig.repository.owner
+$repo = [string]$appConfig.repository.name
+if ($owner -ceq "OWNER" -and $repo -ceq "single-html-app-template" -and $appConfig.slug -ceq "single-html-app-starter") {
+  $repositoryUrl = "https://github.com/ttomohisa/htmlapps-template"
+} elseif ($owner -cne "OWNER" -and $owner -match '^[a-z0-9][a-z0-9-]*$' -and $repo -match '^[a-z0-9_.-]+$' -and $repo -notin @(".", "..", "single-html-app-template")) {
+  $repositoryUrl = "https://github.com/$owner/$repo"
+}
+
+$licenseText = [System.IO.File]::ReadAllText((Join-Path $Root "LICENSE")).Trim()
+if (-not $licenseText) { throw "LICENSE must contain the app license." }
+$thirdPartyNotices = ""
+if ($manifestDependencies.Count -gt 0) {
+  $notices = [System.IO.File]::ReadAllText((Join-Path $Root "THIRD_PARTY_NOTICES.md"))
+  # Keep developer instructions out of the app, including when authors append notices.
+  $thirdPartyNotices = [regex]::Replace($notices, '(?s)<!-- TEMPLATE:BEGIN -->.*?<!-- TEMPLATE:END -->', '').Trim()
+}
+
 $manifest = [ordered]@{
   schemaVersion = 2
   builder = "single-html-app-template/1.3"
-  generatedAtUtc = [DateTime]::UtcNow.ToString("o")
+  generatedAtUtc = [DateTime]::UtcNow.ToString("o", [System.Globalization.CultureInfo]::InvariantCulture)
+  repositoryUrl = $repositoryUrl
+  licenseText = $licenseText
+  thirdPartyNotices = $thirdPartyNotices
   app = [ordered]@{
     name = [string]$appConfig.name
     slug = [string]$appConfig.slug

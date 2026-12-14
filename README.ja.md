@@ -33,7 +33,7 @@ GitHub Pagesから最初のHTMLを取得した後は、アプリ内の処理を�
 - 実行時CDN、外部フォント、分析タグ、テレメトリを初期状態では使用しない
 - ビルド前にWindows PowerShellの構文・文字コードを検査し、引用符ミスやBOMなし非ASCIIスクリプトを早期検出
 - GitHub Actionsでビルド検証とGitHub Pages公開
-- Cloudflare用Secretが設定されたリポジトリでは、PRごとにWorkers Previewを自動作成し、疎通確認後に固定Preview URLをPRへコメント
+- 対象のPRにCloudflare WorkersのプレビューURLを投稿し、その後にHTTP 200が返ることを確認
 - `assets/favicon.svg` をfaviconと左上ブランドアイコンの共通ソースとして使用
 - 日英UI、レスポンシブ表示、キーボード操作、ライトモード固定のスターター
 - 確認ダイアログ、Undo Toast、ポップオーバーメニュー、数値設定、非同期状態ガード、ページ切替対応のスマホ固定ボトムバーを再利用可能
@@ -48,13 +48,20 @@ GitHub Pagesから最初のHTMLを取得した後は、アプリ内の処理を�
 1. GitHubでこのリポジトリを開きます。
 2. **Use this template** から新しいリポジトリを作成します。
 3. `APP_SPEC.md` を作りたいアプリの仕様へ書き換えます。
-4. `app.config.json` のアプリ名、slug、バージョン、説明、リポジトリ情報を変更します。
-5. コーディングLLMには、実装前に `AGENTS.md` を読むよう指示します。
-6. `src/index.template.html` を編集し、必要に応じて `components/` の共通部品を利用します。
-7. Windowsで `build-standalone.bat` を実行します。最初にリポジトリ内の `.ps1` を構文解析し、Windows PowerShell 5.1で問題になるBOMなし非ASCIIソースも検出してからビルドします。
-8. `dist/` に生成されたHTMLを直接開き、必要に応じてネットワークを切った状態でも主要機能を確認します。
+4. `app.config.json` にアプリ名（`name` / `nameJa`）、説明（`description` / `descriptionJa`）、GitHubの所有者名（`repository.owner`）とリポジトリ名（`repository.name`）を設定します。URLは不要です。`version` は安定版の `X.Y.Z` 形式（例：`1.0.0`）にします。`slug` は半角英小文字と数字を使い、`tap-counter` のように単語をハイフン1つでつなぎます。
+5. **slugを変えると、スターター専用のブラウザーテストと翻訳キーの検査がスキップされます。** 同じPRで新しいアプリの画面、主要操作、日英の翻訳キーを検査するテストに置き換えます。スターター限定の条件を外し、PRとリリースの両方のCIで実行してください。[対象ファイル](AGENTS.md#starting-a-new-app)
+6. コーディングLLMには、最初に `AGENTS.md` を読むよう指示します。`src/index.template.html` の画面（`APP:BEGIN` ～ `APP:END`）、処理（`APP:SCRIPT:BEGIN` ～ `APP:SCRIPT:END`）、ヘルプ（`APP:HELP:BEGIN` ～ `APP:HELP:END`）を置き換えます。必要に応じて `components/` の共通部品を使います。
+7. HTMLの `data-i18n` キーに合わせて、マーカーの外にある `translations.ja` と `translations.en` も更新します。HTMLの文面だけを変えても、起動時と言語切り替え時に翻訳で上書きされます。
+8. Windowsで `build-standalone.bat` を実行します。PowerShellの構文と文字コードを検査してからビルドします。
+9. `dist/` の2種類のHTMLをオフラインで開きます。言語を切り替え、ヘルプが日英とも新しいアプリの内容になっていることを確認します。
 
 そのまま利用できる依頼文と推奨手順は [LLMでアプリを作る手順](docs/LLM_WORKFLOW.ja.md) にあります。
+
+### 共通レイアウト
+
+- ヘッダーにはアプリ名と言語切り替え、ヘルプボタンを表示します。その下にはタイトルを繰り返さず、短い説明を1文だけ添えます。
+- PCのフッターには `v{version} · MIT License` とGitHubへのリンクを表示します。リンク先は初期状態ではこのテンプレートです。新しいアプリでは設定したリポジトリに切り替わります。日英READMEのバッジやデモのリンクは別途変更してください。
+- 画面幅が820px以下のときはフッターと「完全ローカル処理」を非表示にします。どの画面幅でも「使い方と注意事項」末尾の「アプリ情報」で、バージョン、ライセンス、生成日時（UTC）を確認できます。`LICENSE` の全文はオフラインでも読めます。
 
 ### ローカルでビルドする
 
@@ -76,7 +83,7 @@ dist/
 └─ .nojekyll
 ```
 
-`dist/index.html` と `dist/index.self-extract.html` は生成物です。直接編集せず、`src/index.template.html` を変更して再ビルドしてください。
+`dist/index.html` と `dist/index.self-extract.html`、リポジトリ直下の通常版HTMLは生成物です。直下のファイル名は `repository.name` の先頭から `htmlapps-` を外した名前（例：`htmlapps-tap-counter` → `tap-counter.html`）で、内容は `dist/index.html` と同じです。直接編集せず、`src/index.template.html` を変更して再ビルドしてください。
 
 ## 使い方
 
@@ -116,11 +123,13 @@ dist/
 - `CLOUDFLARE_API_TOKEN` — Workers Scriptsを編集できるCloudflare API Token
 - `CLOUDFLARE_ACCOUNT_ID` — Preview Workerを置くCloudflare Account ID
 
-両方のSecretが利用できる場合、`.github/workflows/preview.yml` はPRの作成・更新・再オープン時に通常のPowerShell事前検査とRepository Checkを実行して `dist` を生成し、固定したWrangler `4.135.0` で共有Worker `bk-previews` へPreviewを作成します。PreviewはGitHubのrepository IDとPR番号から一意に識別し、URLの疎通確認後にPRコメントへ固定URLを投稿・更新します。PRを閉じたときは、別workflowの `.github/workflows/preview-cleanup.yml` がPreviewを削除します。
+Secretはテンプレートから引き継がれません。新しいリポジトリごとに両方を設定します。
 
-CloudflareのSecretをfork由来のPRへ渡さないよう、Preview deploymentは同一repository内のbranchから作成されたPRだけを対象にします。このテンプレートから新しいrepositoryを作成してもGitHub ActionsのSecretは引き継がれないため、PR Previewを使う各repositoryで2つのSecretを設定してください。Secretがないrepositoryではビルド検証は通常どおり実行し、Preview deploymentだけをnotice付きでスキップします。
+1. **ビルド**：同じリポジトリ内で `main` 向けのPRを作成・更新・再オープンすると、`.github/workflows/preview.yml` が検査とビルドを実行します。Cloudflareの認証情報は使わず、`dist/` を `pr-preview-site` という名前で保存します。
+2. **公開**：ビルド成功後、既定ブランチの `.github/workflows/preview-deploy.yml` が実行元、PRが開いていること、最新のコミットSHA、ビルド成果物を確認します。Secretが両方あれば、Wrangler `4.135.0` で `bk-previews` に公開し、PRごとの固定URLをコメントに投稿・更新します。未設定なら通知を出して公開をスキップします。
+3. **疎通確認**：読み取り専用の別ジョブがHTTP 200を確認し、報告用ジョブが結果をPRのコミットに記録します。コメントにURLが表示された時点では、確認が終わっていないことがあります。
 
-`wrangler.preview.jsonc` はPR Preview専用設定です。本番公開は、個別アプリで明示的に変更しない限り従来どおりGitHub Pagesを使用します。
+Wranglerの設定は `.github/scripts/preview-command.cjs` が実行環境の一時フォルダーに `preview-control/wrangler.json` として生成します。設定例の `wrangler.preview.jsonc` は読み込みません。詳しくは[プレビューのセキュリティ](docs/PR_PREVIEW_SECURITY.md)を参照してください。プレビューの削除（`.github/workflows/preview-cleanup.yml`）とGitHub Pagesへの本番公開はそれぞれ別の処理です。
 
 ## GitHub Pagesで公開する
 
@@ -289,7 +298,7 @@ GitHub Pages版では最初のHTML取得に通信が必要です。完全にネ�
 
 スターターアプリは初期状態では第三者の実行時依存ライブラリを持ちません。
 
-各アプリで追加したライブラリは `dependencies.json` に固定バージョンで宣言し、`dependencies.lock.json` でtarballを固定します。ライセンス上必要なものはそのアプリの `THIRD_PARTY_NOTICES.md` にも反映してください。週次チェックはIssue通知だけで、更新自体は人が判断します。
+ライブラリは `dependencies.json` に固定バージョンで追加し、`dependencies.lock.json` を同期します。ヘルプには内包したライブラリの一覧と `THIRD_PARTY_NOTICES.md` の内容が表示されます。必要な表記は、ひな形を開始・終了マーカーごと置き換えるか、`TEMPLATE:END` より後に追記してください。マーカー内の文章はアプリには入りません。週次チェックはIssue通知だけで、更新は人が判断します。
 
 ## Contributing
 
@@ -308,7 +317,7 @@ Copyright © 2026 ttomohisa
 
 ## タグと GitHub Release
 
-`app.config.json` の owner/name を実際のリポジトリに設定し、新しい SemVer と `docs/releases/vX.Y.Z.md` を PR に含めます。main への反映後、検証済みの単一HTML 2種類をタグと GitHub Release にまとめます。スターターの仮設定のままでは公開しません。[リリース手順](docs/RELEASING.md) を参照してください。
+派生アプリでは `app.config.json` に実際の所有者名とリポジトリ名を設定します。PRで `version` を新しい安定版 `X.Y.Z` に上げ、変更内容を `docs/releases/vX.Y.Z.md` に書きます。`main` での検証後、そのコミットにタグを付け、2種類のHTMLと `SHA256SUMS` を公開します。設定が正しく、ノートのファイルがまだない場合は、PRやpushでのパッケージ作成と公開をスキップします。このテンプレートは仮設定の `OWNER` のままなので、自動リリースは行いません。[リリース手順](docs/RELEASING.md) を参照してください。
 
 ## テンプレートのスクリーンショットとソースZIPの更新
 

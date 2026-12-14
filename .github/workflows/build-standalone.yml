@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "components/**"
       - "app.config.json"
+      - "LICENSE"
       - "assets/**"
       - "htmlapps-template.zip"
       - "**/*.md"

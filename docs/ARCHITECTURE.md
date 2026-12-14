@@ -69,6 +69,8 @@ The source template contains exactly one of each data placeholder:
 - `__BUILD_MANIFEST_JSON__`
 - `__EMBEDDED_ASSET_BUNDLE_JSON__`
 
+The build manifest supplies the UTC timestamp, repository link and `LICENSE` text. For bundled dependencies it also carries package details from `dependencies.json` and redistribution notices from `THIRD_PARTY_NOTICES.md`, excluding the starter block marked `TEMPLATE:BEGIN` / `TEMPLATE:END`. Both HTML variants can display this information without fetching files at runtime.
+
 `__APP_ICON_DATA_URI__` intentionally appears exactly twice: once for the browser favicon and once for the upper-left application brand icon. The builder reads `assets/favicon.svg` once and substitutes the same Base64 data URI into both locations; the standalone verifier rejects mismatched icon payloads.
 
 Do not rename or duplicate these placeholders without changing the builder and verifier. Other runtime identifiers that happen to use a `__NAME__` convention are allowed and must not be rejected as build placeholders.

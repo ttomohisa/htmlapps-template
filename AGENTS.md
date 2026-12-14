@@ -10,6 +10,12 @@ This file is the first instruction for any coding LLM or agent working in this r
 4. Inspect the current implementation before changing code.
 5. Implement, build, verify, and update documentation in the same task.
 
+## Starting a new app
+
+- Set `repository.owner` and `repository.name` to the real GitHub names. Use a stable `X.Y.Z` version without leading zeros or suffixes and a lowercase ASCII slug such as `tap-counter` (letters and digits separated into groups by single hyphens).
+- Changing `slug` from `single-html-app-starter` skips both `tests/starter-layout.browser.cjs` and `tests/starter-behavior.browser.cjs`, plus the translation-key test in `tests/component-contracts.test.cjs`. In the same PR, replace those checks with the new app’s layout, workflow and translation checks and remove their starter-only conditions. Keep the common component tests.
+- Keep the test entry points or update both `.github/workflows/build-standalone.yml` and `.github/workflows/release.yml`. Check the logs to confirm the new tests ran, not just that CI passed.
+
 ## Non-negotiable product constraints
 
 - Generate two one-file release variants: readable `dist/index.html` and gzip self-extracting `dist/index.self-extract.html`. A normal build must also copy the readable file to the repository root as `<repository-name-without-htmlapps-prefix>.html` (for example `htmlapps-tap-counter` → `tap-counter.html`).
@@ -51,7 +57,7 @@ Inside `src/index.template.html`:
 - Keep design tokens and responsive rules near the top.
 - Keep reusable embedded-asset loading code generic.
 - Keep application state explicit and serializable where practical.
-- Mark the replaceable app area with `APP:BEGIN` and `APP:END` comments.
+- Mark the replaceable workspace with `APP:BEGIN` and `APP:END`, and the matching logic with `APP:SCRIPT:BEGIN` and `APP:SCRIPT:END`. Keep common shell initialization independent of the demo.
 - Keep translations in one clearly named object.
 - Avoid global mutable state except the documented `window.StandaloneAssets` API and reusable component APIs such as `window.AppConfirm`.
 - Add comments for non-obvious algorithms, browser workarounds, and performance-sensitive paths.
@@ -212,9 +218,9 @@ Do not claim a browser, device, build, or network test was performed unless it w
 
 - Keep a compact help button in the upper-right header next to the language switcher.
 - The button opens a native `<dialog>` titled “使い方と注意事項” / “How to use & notes”.
-- Whenever application behavior changes, update the content between `APP:HELP:BEGIN` and `APP:HELP:END` in the same change.
+- Whenever behavior changes, update Help between `APP:HELP:BEGIN` and `APP:HELP:END`. Match its `data-i18n` keys to entries in `translations.ja` and `translations.en` outside the markers. `applyLanguage()` replaces the HTML text on startup and every language switch. Check both languages after switching.
 - Include actual basic operations, privacy behavior, limitations, and data-loss risks. Do not leave starter-specific help in a finished app.
-- The dialog must close with its close button, `Esc`, and a click on the backdrop.
+- While Help is open, scroll the dialog body, not the page behind it. Keep the close button, `Esc`, and backdrop click working.
 - On smartphones and short viewports, keep the header fixed inside the dialog and make the body itself scrollable with safe-area-aware bottom padding. Verify that the final help item can always be reached without the dialog extending beyond the viewport.
 
 ## Build compatibility guardrails
@@ -231,21 +237,22 @@ Do not claim a browser, device, build, or network test was performed unless it w
 For WebRTC DataChannel apps, never treat raw `RTCPeerConnection.connectionState === 'connected'` as application-ready. Use the reusable component's `onConnected`. When `createDefaultChannel:false`, set `readyChannelLabel` to a reliable control channel.
 
 
-## Common app chrome and user-facing copy (November 2026)
+## Common app chrome and user-facing copy
 
-- Use the OneFile Album-style chrome implemented in the starter: unboxed shield + check privacy badge (12px, weight 500, no pill), version badge (11px, weight 650), and a 34px borderless dialog close button with an 18px SVG X. Maintain visible keyboard focus and an accessible name.
-- Hide the introductory local-processing badge and redundant page footer at smartphone widths (starter: 820px and below). Do not hide the privacy details or license information in Help/README. Never use “Fully local processing” for an app that sends user data to another device/server; describe the actual transfer.
-- Keep the same title font size in Japanese and English. Long names may ellipsize; reserve space for version, language and help controls. Use the same content width and horizontal padding for header, main and left-aligned footer. Footer format: app name · actual license(s) · one short privacy fact; preserve all required third-party license notices.
-- Use the header app name as the page heading. Do not repeat the app name as a hero title; keep only a short, concrete introductory description when needed. Avoid duplicate privacy copy, generic encouragement, technical internals and instructions that merely repeat labels. Hide the intro during an active full-screen/immersive workflow when it would obstruct the task, not automatically for every app.
-- Keep build information (version, build timestamp, embedded dependency count) in a collapsed section at the end of Help, outside the replaceable app-specific help markers. Do not show a separate build panel in the main workspace.
-- Help should explain the actual steps in order, supported formats, limitations, privacy and data-loss risks. Collapse optional technical detail when helpful; keep all license notices reachable on smartphones. Do not remove necessary warnings just to shorten text.
+- Use the header app name as the only page heading. Keep the language switch and question-mark Help button beside it, with no version in the header. Use the same title size in Japanese and English. Wrap long names without clipping text or pushing the controls off screen.
+- Use `descriptionJa` and `description` in `app.config.json` for a short, concrete introduction. Skip a second hero title, repeated instructions and developer notes. Hide the intro during an immersive workflow only when it gets in the way.
+- Keep the unboxed shield and check (12px, weight 500) for local processing. Never claim “完全ローカル処理” / “Fully local processing” when the app sends user data to another device or server. Describe the actual transfer.
+- Align the desktop footer with the header and main content. Below a thin divider, put `v{version}` and the app license on the left and the GitHub link on the right. Use the configured `repository.owner` and `repository.name`, not a copied app URL. At 820px and below hide the footer and local-processing badge, not the privacy and license details in Help.
+- End Help with the starter’s collapsed “アプリ情報” / “About this app” section after `APP:HELP:END`. Keep its round information icon distinct from the Help button. Show the app version, license, UTC build time and expandable full `LICENSE` text. For bundled libraries, include the actual notices outside the `TEMPLATE:BEGIN` / `TEMPLATE:END` block in `THIRD_PARTY_NOTICES.md`. Do not add a build panel to the workspace.
+- Explain actual steps, formats, privacy, limitations and data-loss risks in both languages. Match the steps to the controls on each device. Keep necessary warnings. Use a borderless close button (34px on desktop, 44px for touch) with an 18px SVG X, an accessible name and visible keyboard focus.
+- For file inputs, pair a downward drop arrow and drag-and-drop hint with a file selection button on desktop. On phones, focus on file selection and omit drag instructions in both the picker and Help.
 - For image/video pickers using `accept="image/*"` or `accept="video/*"`, offer a secondary “ファイルから選択” / “Choose from files” on smartphone layouts when the OS media picker cannot access the desired file. Prefer `components/file-picker.html` for new file-based tools; use `components/media-file-picker.html` for the compact existing-app fallback: use a separate unrestricted file input, route through the same validation/read function, reset the input value after handling, and keep cancellation non-destructive. Do not add a second choice to desktop or non-media tools without a demonstrated need.
 - The language switch shows the target language as EN or JA (not 日本語), with localized accessible name and tooltip.
 - Prefer inline SVG + visible text for common actions. Give the primary action the accent fill, use a subtle secondary style for the alternate output, and separate reset/destructive actions. Keep tap targets at least 44px high; on narrow screens use a responsive grid or stack instead of squeezing labels.
 - Language switching must preserve selected files, editing state, settings, pending drafts and intentionally empty input. Test switching both ways in the middle of a workflow.
 - Use the canonical favicon artwork without excess internal padding; check actual appearance at 48/96px and keep the favicon/header/self-extract icon payload identical.
 - Test at 320px, 390px and a desktop width around 1360px, with both languages and a short smartphone viewport. Check fixed bars, long names, help scroll, touch actions and no overflow. Update app-specific browser regression tests; the starter's browser tests are examples to replace when changing the demo.
-- For release-ready apps, use the release workflow described in `docs/RELEASING.md`. Prepare a new SemVer and versioned notes in the PR. The validated main commit is tagged/published only after merge; PRs must have read-only permissions. Never move an existing tag or overwrite a published release.
+- For release-ready apps, use the release workflow described in `docs/RELEASING.md`. Prepare a new stable `X.Y.Z` and non-empty `docs/releases/vX.Y.Z.md` in the PR. The validated main commit is tagged/published only after merge; PRs must have read-only permissions. Never move an existing tag or overwrite a published release.
 
 - WebRTC QR scanning: keep the guide square, decode the full undistorted frame and invalidate pending camera/decoder work on close or switch. Keep diagnostic details collapsed with practical failure guidance and retain designated-channel readiness.
 

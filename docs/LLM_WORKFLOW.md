@@ -10,8 +10,8 @@ Give the coding LLM the repository and this instruction:
 
 1. Rewrite `APP_SPEC.md` with the concrete product.
 2. Inspect `components/` and reuse generic source snippets where they fit.
-3. Update `app.config.json`.
-4. Ask the LLM to inspect the existing source before replacing the sample.
+3. In `app.config.json`, set the Japanese and English names and descriptions, a slug like `tap-counter`, a stable version like `1.0.0` and the actual `repository.owner` and `repository.name`. Changing the slug skips the starter browser and translation checks. [Replace them in the same PR](../AGENTS.md#starting-a-new-app).
+4. Inspect the source before replacing the demo. Keep the shared header, desktop footer and About this app section. Update the workspace, logic and Help. Match the `data-i18n` keys to entries in `translations.ja` and `translations.en` outside the markers. Switch languages and check Help again.
 5. Let the LLM add exact dependencies only when justified, then require it to sync `dependencies.lock.json`.
 6. For dependency upgrades, use `scripts/update-dependency.ps1`; scheduled dependency Issues are notifications only.
 7. Require the LLM to build after each meaningful implementation phase.
@@ -54,6 +54,6 @@ Ask for a review at these natural boundaries:
 - Dependencies and licenses are final.
 - PowerShell syntax / encoding preflight passes before the build.
 - Build and no-network verification pass.
-- Smartphone help / modal content remains fully reachable at short viewport heights.
+- Verify the desktop GitHub link. On short smartphone screens, scroll to the end of each dialog and read Help → About this app → Full license text offline.
 
 For file-based apps, inspect the new file picker/export and progress/empty-state components before designing the flow. Use generation guards, validate actual inputs, and report cancellation/errors accurately. Replace starter-only tests with the actual workflow and keep them in both PR and release CI. Check the current [component index](../components/README.md) and [release guide](RELEASING.md).
