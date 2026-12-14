@@ -132,7 +132,8 @@ async function checkReplacedWorkspace(browser){
             const button=page.locator('#'+id);
             assert.equal(await button.locator('svg[aria-hidden="true"]').count(),1);
             assert.ok((await button.locator('span[data-i18n]').textContent()).trim());
-            assert.ok((await button.boundingBox()).height>=44);
+            const bounds=await button.boundingBox();
+            assert.ok(bounds.height>=44,[engine,width,language,id,'height:',bounds.height].join(' '));
           }
           if(width<=520){
             const copy=await page.locator('#copyButton').boundingBox(),download=await page.locator('#downloadButton').boundingBox(),sample=await page.locator('#sampleButton').boundingBox(),clear=await page.locator('#clearButton').boundingBox();
