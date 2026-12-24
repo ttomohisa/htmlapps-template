@@ -29,6 +29,8 @@ The default template is a static browser application with no backend. Its primar
 
 A generated HTML file is executable code. Distribute it through a trusted channel and verify hashes for high-trust workflows.
 
+Preview builds and close notifications run without Cloudflare credentials. The default branch handles deployment and cleanup. Only a closed same-repository PR can trigger deletion of its own named preview. See [PR preview security](docs/PR_PREVIEW_SECURITY.md) for the trust boundaries and retry procedure.
+
 If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as an explicit data recipient. “No server upload” does not mean “data never leaves this device.” Keep the manual signaling and `iceServers: []` boundary visible in the UI/help text, and do not silently add STUN/TURN later.
 
 ## Input files

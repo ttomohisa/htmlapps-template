@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore Cloudflare preview cleanup on PR merge or close under GitHub's default public repository policy. Support manual cleanup for a closed PR and recheck its state after waiting for deployment.
+
 - Show the configured app name and description without a header version or developer cards. Put the version, license and GitHub link in the desktop footer.
 - Make Help keyboard-accessible and lock background scrolling. Include the UTC build time, full app license and any bundled library notices offline in About this app.
 - Separate the replaceable editor logic from the shared shell. Update the bilingual starter instructions, screenshots and responsive tests.

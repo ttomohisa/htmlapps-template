@@ -129,7 +129,9 @@ Secretはテンプレートから引き継がれません。新しいリポジ�
 2. **公開**：ビルド成功後、既定ブランチの `.github/workflows/preview-deploy.yml` が実行元、PRが開いていること、最新のコミットSHA、ビルド成果物を確認します。Secretが両方あれば、Wrangler `4.135.0` で `bk-previews` に公開し、PRごとの固定URLをコメントに投稿・更新します。未設定なら通知を出して公開をスキップします。
 3. **疎通確認**：読み取り専用の別ジョブがHTTP 200を確認し、報告用ジョブが結果をPRのコミットに記録します。コメントにURLが表示された時点では、確認が終わっていないことがあります。
 
-Wranglerの設定は `.github/scripts/preview-command.cjs` が実行環境の一時フォルダーに `preview-control/wrangler.json` として生成します。設定例の `wrangler.preview.jsonc` は読み込みません。詳しくは[プレビューのセキュリティ](docs/PR_PREVIEW_SECURITY.md)を参照してください。プレビューの削除（`.github/workflows/preview-cleanup.yml`）とGitHub Pagesへの本番公開はそれぞれ別の処理です。
+Wranglerの設定は `.github/scripts/preview-command.cjs` が実行環境の一時フォルダーに `preview-control/wrangler.json` として生成します。設定例の `wrangler.preview.jsonc` は読み込みません。
+
+PRをマージまたはクローズすると、既定ブランチの処理がCloudflareのプレビューを削除します。削除漏れがあれば **Actions → Cleanup PR preview → Run workflow** で `main` を選び、閉じたPRの番号を入力して再実行できます。詳しくは[プレビューのセキュリティ](docs/PR_PREVIEW_SECURITY.md)を参照してください。GitHub Pagesへの本番公開は別の処理です。
 
 ## GitHub Pagesで公開する
 

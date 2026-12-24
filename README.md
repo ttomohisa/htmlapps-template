@@ -129,7 +129,9 @@ Set both secrets in each new repository. They are not copied from this template.
 2. **Deploy.** After a successful build, `.github/workflows/preview-deploy.yml` on the default branch checks the run, open PR, current head SHA and artifact. With both secrets configured, it publishes to `bk-previews` using Wrangler `4.135.0` and posts or updates the PR’s stable URL. Without them it skips deployment with a notice.
 3. **Verify.** A separate read-only job checks for HTTP 200. The report job attaches the result to the PR commit. The URL can appear before verification finishes.
 
-`.github/scripts/preview-command.cjs` generates `preview-control/wrangler.json` in the runner’s temporary directory. The workflow does not read the example `wrangler.preview.jsonc`. See [PR preview security](docs/PR_PREVIEW_SECURITY.md). Preview cleanup is separate (`.github/workflows/preview-cleanup.yml`), as is production deployment to GitHub Pages.
+`.github/scripts/preview-command.cjs` generates `preview-control/wrangler.json` in the runner’s temporary directory. The workflow does not read the example `wrangler.preview.jsonc`.
+
+Merging or closing a PR signals the default branch to remove its Cloudflare preview. To retry a missed cleanup, select **Actions → Cleanup PR preview → Run workflow** on `main` and enter the closed PR number. See [PR preview security](docs/PR_PREVIEW_SECURITY.md). GitHub Pages deployment runs separately.
 
 ## Versioned releases
 
