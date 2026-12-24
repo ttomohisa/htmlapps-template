@@ -60,6 +60,7 @@ A reusable LLM request and workflow are available in [LLM Workflow](docs/LLM_WOR
 ### Shared layout
 
 - The header shows the app name, language switch and Help button. Use one short sentence below it in each language, without repeating the title.
+- Keep **EN** or **JA** immediately before the circled **?**. Both buttons are 44 × 44 px. Use an 8 px gap at 680 px or less or with a coarse pointer, and 16 px otherwise. Update each tooltip and accessible name when the language changes. Escape closes Help and returns focus to **?**.
 - The desktop footer shows `v{version} · MIT License` and a GitHub link. The original starter links to this template. New apps link to their own repository once configured. Update the badges and demo links in both READMEs separately.
 - At 820px and below, the footer and local-processing badge disappear. Open **Help → About this app** on any screen to read the version, license and UTC build time. The full text of `LICENSE` is available offline.
 

@@ -21,7 +21,7 @@ async function checkHelp(page,language){
   const help=page.locator('#helpDialog'),openButton=page.locator('#helpButton');
   await openButton.focus();
   await page.keyboard.press('Enter');
-  assert.ok(await help.isVisible());
+  await help.waitFor({state:'visible',timeout:5000});
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
   assert.ok(await help.locator('[data-i18n="helpPrivacyBody"]').isVisible());
   assert.equal(await page.locator('main [data-i18n="buildInfo"]').count(),0);
@@ -49,16 +49,16 @@ async function checkHelp(page,language){
   assert.ok(await licenseText.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
   assert.ok(await page.locator('#closeHelpButton').evaluate(e=>e.getBoundingClientRect().top>=0));
   await page.keyboard.press('Escape');
-  assert.ok(!(await help.isVisible()));
+  await help.waitFor({state:'hidden',timeout:5000});
   assert.ok(await openButton.evaluate(e=>document.activeElement===e));
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
   await openButton.click();
   assert.ok(!(await about.locator('#buildVersion').isVisible()));
   await page.locator('#closeHelpButton').click();
-  assert.ok(!(await help.isVisible()));
+  await help.waitFor({state:'hidden',timeout:5000});
   await openButton.click();
   await page.mouse.click(2,2);
-  assert.ok(!(await help.isVisible()));
+  await help.waitFor({state:'hidden',timeout:5000});
 }
 
 // New tools must be able to replace the starter without retaining a text editor.
@@ -110,7 +110,13 @@ async function checkReplacedWorkspace(browser){
             assert.equal(css.bg,'rgba(0, 0, 0, 0)');
             if(css.tap)assert.equal(css.tap,'rgba(0, 0, 0, 0)');
             assert.equal(css.touch,'manipulation');
-            if(width<=680){const bounds=await control.boundingBox();assert.ok(bounds.height>=44&&bounds.width>=44);}
+            const bounds=await control.boundingBox();
+            assert.equal(bounds.width,44);
+            assert.equal(bounds.height,44);
+            const labels=language==='ja'?['英語に切り替え','使い方と注意事項']:['Switch to Japanese','How to use & notes'];
+            const label=labels[id==='languageButton'?0:1];
+            assert.equal(await control.getAttribute('aria-label'),label);
+            assert.equal(await control.getAttribute('title'),label);
           }
           for(const item of await page.locator('.stat').all()){
             const css=await item.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderTopWidth,radius:s.borderRadius,display:s.display};});
@@ -119,9 +125,15 @@ async function checkReplacedWorkspace(browser){
             assert.equal(css.radius,'0px');
             assert.ok(['inline-flex','flex'].includes(css.display)); // A flex item may be blockified.
           }
+          const left=await page.locator('#languageButton').boundingBox();
+          const right=await page.locator('#helpButton').boundingBox();
+          const gap=await page.evaluate(()=>matchMedia('(max-width: 680px), (pointer: coarse)').matches?8:16);
+          assert.equal(right.x-left.x-left.width,gap);
+          assert.equal(right.y,left.y);
+          assert.equal((await page.locator('#helpButton svg').boundingBox()).width,20);
           await page.locator('#languageButton').focus();
           await page.keyboard.press('Tab');
-          await page.locator('#helpButton').focus();
+          assert.ok(await page.locator('#helpButton').evaluate(el=>el===document.activeElement));
           assert.ok(await page.locator('#helpButton').evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'));
           assert.equal(await page.locator('.page-intro h1,.page-intro h2').count(),0);
           assert.equal(await page.locator('h1.brand-name').count(),1);
