@@ -44,9 +44,22 @@ async function checkHelp(page,language){
   assert.ok(await licenseText.isVisible());
   assert.equal((await licenseText.textContent()).trim(),license);
   const body=help.locator('.dialog-body');
-  await body.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+  // WebKit can restore the focused summary's scroll position on the first
+  // paint after Space. Scroll the expanded content, then check the next paint.
+  await body.evaluate(async e=>{
+    const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    await painted();
+    e.scrollTo({top:e.scrollHeight,behavior:'instant'});
+    await painted();
+  });
   assert.ok(await body.evaluate(e=>e.scrollWidth<=e.clientWidth));
-  assert.ok(await licenseText.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
+  assert.ok(await body.evaluate(e=>/^(auto|scroll)$/.test(getComputedStyle(e).overflowY)
+    && Math.abs(e.scrollHeight-e.clientHeight-e.scrollTop)<=1),'Help must scroll to the bottom');
+  assert.ok(await licenseText.evaluate(e=>{
+    const box=e.closest('.dialog-body').getBoundingClientRect();
+    const bottom=e.getBoundingClientRect().bottom;
+    return bottom>Math.max(0,box.top) && bottom<=Math.min(innerHeight,box.bottom)+1;
+  }),'Last line of the license must be visible in Help');
   assert.ok(await page.locator('#closeHelpButton').evaluate(e=>e.getBoundingClientRect().top>=0));
   await page.keyboard.press('Escape');
   await help.waitFor({state:'hidden',timeout:5000});
