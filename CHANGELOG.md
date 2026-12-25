@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 - Restore Cloudflare preview cleanup on PR merge or close under GitHub's default public repository policy. Support manual cleanup for a closed PR and recheck its state after waiting for deployment.
 
 - Show the configured app name and description without a header version or developer cards. Put the version, license and GitHub link in the desktop footer.

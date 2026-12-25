@@ -92,7 +92,7 @@ Target current stable desktop and mobile Chromium, Firefox and Safari. Direct `f
 - No user data is sent to GitHub or any other service. The repository link contains no input text or filename.
 - Japanese and English copy fit at 320px, 390px and desktop widths, with the same title size at each width. At 820px and below the local-processing badge and footer are hidden. Privacy details and the full license remain available in Help.
 - The header has the app name, EN / JA switch and Help button, without a version. Use the configured description beneath it, not a second title.
-- The desktop footer shows `v{version} · MIT License` on the left and a GitHub link on the right. The original starter links to the template. A derived app uses its own configured repository or omits the link when it is not configured.
+- The desktop footer shows `v{version} · App license MIT License` on the left and a GitHub link on the right. The original starter links to the template. A derived app uses its own configured repository or omits the link when it is not configured.
 - Copy, download, use sample and clear have SVG icons and localized visible labels; mobile action rows use two equal-width columns with 44px minimum tap targets.
 - Switching languages preserves the current text, including deliberately empty text, and the edited filename.
 - On reload, use the saved language if valid, otherwise the default. Restore saved text even if it is empty. Use the sample only if no saved text is available. Reset the output filename to the app slug.
@@ -144,3 +144,15 @@ When an app uses peer-to-peer WebRTC DataChannels, define which reliable channel
 ## Release-candidate verification
 
 Test the actual downloaded content, localization, persistence errors, stale Undo, component lifecycle, and 320/390/740/1360px layouts. Direct pairing and native share require additional real-device verification; simulated callbacks are not proof of physical device behavior.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
+
+### Packaging a derived app
+
+Set the actual repository owner and name before release. Clear the template fallback in `src/app-info.json` when creating a new app. Keep `LICENSE` and the rights holder in sync. Add the exact notice and license text under `licenses/` for any shipped library, font, model, artwork or worker. List each with `name`, `file` and `sha256` in `bundled` and enable `includeNotices` to include `THIRD_PARTY_NOTICES.md`. Keep required source and modification information with the distribution. Check any HTML you export for recipients separately.
